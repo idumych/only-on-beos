@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Ten features BeOS and its descendants have that other systems do not, with the BeAPI code to use each one in your app.">
+<title>Only on BeOS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Public+Sans:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a desktop of BeOS-style windows. Each feature is a panel with a yellow tab on its top-left edge; the tab is the one loud element. */
+:root {
+  --desk: #e4e6ea;        /* page ground: cool panel grey */
+  --panel: #f6f7f9;       /* window body */
+  --ink: #1b1f27;
+  --muted: #5a6170;
+  --line: #b9bec8;
+  --tab: #ffcb00;         /* the Be window tab */
+  --tab-ink: #1b1600;
+  --tab-edge: #c99f00;
+  --accent: #2a5d93;      /* Be desktop blue */
+  --code-bg: #20252e;
+  --code-fg: #e6e8ec;
+  --code-dim: #8e97a8;
+  --code-hi: #ffd84d;
+  --ok: #1f7a46;
+  --warn: #9a5b00;
+  --no: #a3302a;
+  --f-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --f-body: "Public Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --desk: #14243a; --panel: #1c2a3e; --ink: #e8ecf2; --muted: #a2adbf; --line: #33465f;
+    --tab: #ffcb00; --tab-ink: #1b1600; --tab-edge: #8a6d00; --accent: #8fc1f5;
+    --code-bg: #0e1520; --code-fg: #e6e8ec; --code-dim: #7d889b; --code-hi: #ffd84d;
+    --ok: #5cc98a; --warn: #f0b153; --no: #f08a83;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --desk: #14243a; --panel: #1c2a3e; --ink: #e8ecf2; --muted: #a2adbf; --line: #33465f;
+  --tab: #ffcb00; --tab-ink: #1b1600; --tab-edge: #8a6d00; --accent: #8fc1f5;
+  --code-bg: #0e1520; --code-fg: #e6e8ec; --code-dim: #7d889b; --code-hi: #ffd84d;
+  --ok: #5cc98a; --warn: #f0b153; --no: #f08a83;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--desk); color: var(--ink);
+  font: 400 1rem/1.6 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 56px 80px; display: grid; gap: 64px; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; }
+p { margin: 0; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--tab); outline-offset: 2px; }
+code { font-family: var(--f-mono); font-size: .88em; }
+.eyebrow { font: 600 .75rem/1 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+
+/* ---- Be window ---- */
+.win { position: relative; padding-top: 30px; min-width: 0; }
+.win > .tab {
+  position: absolute; top: 0; left: 0; height: 31px; max-width: 100%;
+  display: flex; align-items: center; gap: 10px; padding: 0 16px 0 10px;
+  background: linear-gradient(var(--tab), color-mix(in srgb, var(--tab) 82%, #b07a00));
+  color: var(--tab-ink); border: 1px solid var(--tab-edge); border-bottom: 0;
+  font: 700 .95rem/1 var(--f-display); font-stretch: 112%;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.win > .tab::before { /* close box */
+  content: ""; flex: none; width: 13px; height: 13px;
+  border: 1px solid var(--tab-edge); background: color-mix(in srgb, var(--tab) 60%, #fff);
+}
+.win > .body {
+  background: var(--panel); border: 1px solid var(--line);
+  box-shadow: 1px 1px 0 color-mix(in srgb, var(--line) 60%, transparent), 6px 8px 0 color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+/* ---- Hero ---- */
+.hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center; }
+.hero h1 { font-size: clamp(2.6rem, 6vw, 4.6rem); line-height: .95; font-weight: 900; font-stretch: 125%; letter-spacing: -.02em; }
+.hero h1 em { font-style: normal; background: var(--tab); color: var(--tab-ink); padding: 0 .12em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.hero .lede { margin-top: 20px; font-size: 1.15rem; max-width: 34em; color: var(--muted); }
+.hero .lede strong { color: var(--ink); font-weight: 600; }
+
+.tracker { font-size: .85rem; }
+.tracker .bar { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-family: var(--f-mono); font-size: .78rem; color: var(--muted); }
+.tracker .scroll { overflow-x: auto; }
+.tracker table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.tracker th { text-align: left; font: 600 .72rem/1 var(--f-mono); letter-spacing: .04em; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tracker td { padding: 7px 12px; white-space: nowrap; border-bottom: 1px dotted color-mix(in srgb, var(--line) 70%, transparent); }
+.tracker tr.new td { background: color-mix(in srgb, var(--tab) 28%, transparent); }
+.tracker .stars { color: var(--warn); letter-spacing: 1px; }
+.tracker .foot { padding: 8px 12px; font-size: .78rem; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .tracker tr.new td { animation: flash 2.4s ease-out 1.2s both; }
+  @keyframes flash { from { background: var(--tab); } }
+}
+
+/* ---- Index ---- */
+.index { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.index a {
+  display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: baseline;
+  text-decoration: none; color: var(--ink); padding: 12px 14px;
+  border: 1px solid var(--line); background: var(--panel);
+}
+.index a:hover { border-color: var(--tab-edge); background: color-mix(in srgb, var(--tab) 14%, var(--panel)); }
+.index .k { font: 600 .72rem/1 var(--f-mono); color: var(--muted); }
+.index b { font: 700 1rem/1.2 var(--f-display); font-stretch: 105%; }
+.index span:last-child { grid-column: 2; font-size: .85rem; color: var(--muted); }
+
+/* ---- Features ---- */
+.features { display: grid; gap: 56px; }
+.feature .body { display: grid; grid-template-columns: 1fr 1.15fr; }
+.feature .prose { padding: 26px 28px; display: grid; gap: 16px; align-content: start; min-width: 0; }
+.feature .prose h3 { font-size: 1.45rem; font-weight: 800; font-stretch: 108%; line-height: 1.15; }
+.feature .prose p { max-width: 62ch; }
+.feature .vs { font-size: .9rem; color: var(--muted); border-left: 3px solid var(--line); padding-left: 12px; }
+.feature .vs b { color: var(--ink); font-weight: 600; }
+.feature ul { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; }
+.feature li::marker { color: var(--tab-edge); }
+.feature .code { background: var(--code-bg); color: var(--code-fg); min-width: 0; display: grid; align-content: start; }
+.feature .code .label { font: 600 .7rem/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--code-dim); padding: 14px 18px 0; }
+.feature pre { margin: 0; padding: 10px 18px 18px; overflow-x: auto; font: 400 .8rem/1.6 var(--f-mono); tab-size: 4; }
+.feature pre .c { color: var(--code-dim); }
+.feature pre .h { color: var(--code-hi); }
+.feature pre + .label { border-top: 1px solid color-mix(in srgb, var(--code-dim) 30%, transparent); padding-top: 14px; }
+
+/* ---- Platforms ---- */
+.platforms .body { padding: 8px 0 0; }
+.platforms .scroll { overflow-x: auto; }
+.platforms table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.platforms th, .platforms td { padding: 12px 18px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.platforms thead th { font: 700 .85rem/1.2 var(--f-display); font-stretch: 108%; }
+.platforms thead th small { display: block; font: 400 .72rem/1.3 var(--f-mono); color: var(--muted); margin-top: 3px; }
+.platforms tbody th { font-weight: 600; white-space: nowrap; }
+.pill { display: inline-block; font: 600 .7rem/1 var(--f-mono); padding: 3px 7px; border: 1px solid currentColor; margin-right: 6px; text-transform: uppercase; letter-spacing: .05em; }
+.yes { color: var(--ok); } .part { color: var(--warn); } .no { color: var(--no); }
+.platforms td span.note { color: var(--muted); font-size: .85rem; }
+.platforms .foot { padding: 14px 18px 18px; font-size: .85rem; color: var(--muted); }
+
+.section-head { display: grid; gap: 10px; }
+.section-head h2 { font-size: clamp(1.6rem, 3.4vw, 2.3rem); font-weight: 800; font-stretch: 115%; }
+.section-head p { color: var(--muted); max-width: 60ch; }
+
+footer { font-size: .85rem; color: var(--muted); display: grid; gap: 6px; }
+
+@media (max-width: 860px) {
+  .hero { grid-template-columns: 1fr; gap: 36px; }
+  .feature .body { grid-template-columns: 1fr; }
+  .feature .prose { padding: 22px 18px; }
+}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div>
+      <p class="eyebrow">Haiku · Renku OS · VitruvianOS · Cosmoe</p>
+      <h1 style="margin-top:14px">Things only <em>BeOS</em> apps get for free</h1>
+      <p class="lede">BeOS was designed in the 1990s by people who got to throw everything out and start over. Its descendants still carry ideas the mainstream never adopted: <strong>a filesystem that is a database, apps that answer scripts without trying, and windows that each run their own thread.</strong> Here is what they are, and the BeAPI calls that put them in your app.</p>
+    </div>
+
+    <div class="win tracker" aria-label="Example: a live query in Tracker">
+      <div class="tab">Query: Audio:Rating &gt;= 4</div>
+      <div class="body">
+        <div class="bar"><span>/boot · live</span><span>4 items</span></div>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Name</th><th>Audio:Artist</th><th>Audio:Rating</th><th>Modified</th></tr></thead>
+            <tbody>
+              <tr><td>Morning Dub.flac</td><td>Kalaxi</td><td class="stars">★★★★★</td><td>Dec 2</td></tr>
+              <tr><td>Glass City.ogg</td><td>Nadie</td><td class="stars">★★★★☆</td><td>Nov 28</td></tr>
+              <tr><td>Steam Lines.mp3</td><td>Okonkwo Trio</td><td class="stars">★★★★☆</td><td>Nov 14</td></tr>
+              <tr class="new"><td>Late Ferry.flac</td><td>Kalaxi</td><td class="stars">★★★★☆</td><td>just now</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="foot">The last row appeared on its own: another app set a rating attribute, and the open query window was told. No rescanning, no index daemon.</p>
+      </div>
+    </div>
+  </header>
+
+  <nav aria-label="Features">
+    <div class="index">
+      <a href="#attributes"><span class="k">FS</span><b>Typed attributes</b><span>Metadata stored on the file itself</span></a>
+      <a href="#queries"><span class="k">FS</span><b>Live queries</b><span>Search that keeps itself up to date</span></a>
+      <a href="#node-monitor"><span class="k">FS</span><b>Node monitoring</b><span>Track files through renames and moves</span></a>
+      <a href="#filetypes"><span class="k">FS</span><b>The file type database</b><span>MIME types the whole system shares</span></a>
+      <a href="#loopers"><span class="k">APP</span><b>A thread per window</b><span>BLooper and BMessage throughout</span></a>
+      <a href="#scripting"><span class="k">APP</span><b>Scripting for free</b><span>Every app answers <code>hey</code></span></a>
+      <a href="#replicants"><span class="k">APP</span><b>Replicants</b><span>Live views dragged out of apps</span></a>
+      <a href="#translation"><span class="k">KIT</span><b>Translation Kit</b><span>Codecs installed once, used everywhere</span></a>
+      <a href="#media"><span class="k">KIT</span><b>Media Kit</b><span>A low-latency graph of media nodes</span></a>
+      <a href="#packagefs"><span class="k">SYS</span><b>packagefs</b><span>Packages mounted, never unpacked</span></a>
+    </div>
+  </nav>
+
+  <section class="features" aria-label="Features in detail">
+
+    <article class="win feature" id="attributes">
+      <div class="tab">Typed attributes</div>
+      <div class="body">
+        <div class="prose">
+          <h3>Metadata lives on the file, with a type</h3>
+          <p>Any file can carry named attributes: an <code>int32</code> rating, a <code>string</code> author, a <code>time</code> due date. They're stored by BFS next to the file's data, they keep their type, and they travel with the file when it's copied or moved within BFS.</p>
+          <p class="vs"><b>Elsewhere:</b> Linux xattrs and macOS extended attributes are untyped byte blobs, and most tools drop them. On BeOS, Tracker shows attributes as columns and edits them in place.</p>
+          <ul>
+            <li>Store an app's per-file state (read position, tags, status) as attributes instead of a sidecar database that drifts out of date.</li>
+            <li>Mail, contacts and bookmarks on Haiku are plain files with attributes. Your app can read them without any API but the storage kit.</li>
+          </ul>
+        </div>
+        <div class="code">
+          <p class="label">C++ · BNode</p>
+<pre><span class="c">// Write a typed attribute to a file</span>
+BNode node(<span class="h">"/boot/home/music/Late Ferry.flac"</span>);
+int32 rating = 4;
+node.WriteAttr(<span class="h">"Audio:Rating"</span>, B_INT32_TYPE, 0,
+    &amp;rating, sizeof(rating));
+
+<span class="c">// Strings have a helper</span>
+node.WriteAttrString(<span class="h">"Audio:Artist"</span>, new BString(<span class="h">"Kalaxi"</span>));
+
+<span class="c">// Read it back</span>
+int32 value;
+if (node.ReadAttr(<span class="h">"Audio:Rating"</span>, B_INT32_TYPE, 0,
+        &amp;value, sizeof(value)) == sizeof(value))
+    printf(<span class="h">"rating %d\n"</span>, (int)value);</pre>
+          <p class="label">Shell</p>
+<pre>addattr -t int32 Audio:Rating 4 "Late Ferry.flac"
+listattr -l "Late Ferry.flac"</pre>
+        </div>
+      </div>
+    </article>
+
+    <article class="win feature" id="queries">
+      <div class="tab">Live queries</div>
+      <div class="body">
+        <div class="prose">
+          <h3>Ask the filesystem, and keep listening</h3>
+          <p>Index an attribute once and BFS keeps the index current in the same transaction as every write. A <code>BQuery</code> returns every matching file on the volume in milliseconds. Give it a target and it becomes <em>live</em>: you get a message when a file starts or stops matching.</p>
+          <p class="vs"><b>Elsewhere:</b> Spotlight and desktop search engines index after the fact in a separate service, so results lag and can go stale. BFS indexes are part of the filesystem.</p>
+          <ul>
+            <li>Build "smart folders", inboxes and to-do lists as queries instead of polling directories.</li>
+            <li>Users can save a query from Tracker's Find window. It opens like a folder, and your app's files show up in it.</li>
+          </ul>
+        </div>
+        <div class="code">
+          <p class="label">C++ · BQuery</p>
+<pre><span class="c">// Once per volume: create the index</span>
+fs_create_index(volume.Device(), <span class="h">"Audio:Rating"</span>,
+    B_INT32_TYPE, 0);
+
+<span class="c">// Run a live query; this BHandler gets updates</span>
+fQuery.SetVolume(&amp;volume);
+fQuery.SetPredicate(<span class="h">"Audio:Rating >= 4"</span>);
+fQuery.SetTarget(BMessenger(this));
+fQuery.Fetch();
+
+entry_ref ref;
+while (fQuery.GetNextRef(&amp;ref) == B_OK)
+    AddRow(ref);
+
+<span class="c">// Later, in MessageReceived():</span>
+case B_QUERY_UPDATE: {
+    int32 op = msg-&gt;GetInt32(<span class="h">"opcode"</span>, 0);
+    <span class="c">// B_ENTRY_CREATED or B_ENTRY_REMOVED</span>
+}</pre>
+          <p class="label">Shell</p>
+<pre>mkindex -t int32 Audio:Rating
+query 'Audio:Rating >= 4'</pre>
+        </div>
+      </div>
+    </article>
+
+    <article class="win feature" id="node-monitor">
+      <div class="tab">Node monitoring</div>
+      <div class="body">
+        <div class="prose">
+          <h3>Follow a file, not a path</h3>
+          <p>BeOS identifies files by <code>node_ref</code> (device and inode) and <code>entry_ref</code> (directory and name). Watch a node and you hear about renames, moves, stat and attribute changes, with both the old and new location, so an open document keeps working when the user renames it in Tracker.</p>
+          <p class="vs"><b>Elsewhere:</b> inotify and FSEvents report path events, and a rename across directories arrives as two events your app has to pair up. Most apps just lose track of the file.</p>
+          <ul>
+            <li>Hold an <code>entry_ref</code> for each open document, not a path string.</li>
+            <li>Watch attributes too (<code>B_WATCH_ATTR</code>), so a tag changed in Tracker updates your view.</li>
+          </ul>
+        </div>
+        <div class="code">
+          <p class="label">C++ · NodeMonitor.h</p>
+<pre>node_ref nref;
+BNode(&amp;fDocumentRef).GetNodeRef(&amp;nref);
+watch_node(&amp;nref,
+    B_WATCH_NAME | B_WATCH_STAT | B_WATCH_ATTR, this);
+
+<span class="c">// In MessageReceived():</span>
+case B_NODE_MONITOR:
+    switch (msg-&gt;GetInt32(<span class="h">"opcode"</span>, 0)) {
+        case B_ENTRY_MOVED: {
+            <span class="c">// "to directory", "device", "name"</span>
+            msg-&gt;FindInt64(<span class="h">"to directory"</span>, &amp;fDocumentRef.directory);
+            msg-&gt;FindString(<span class="h">"name"</span>, &amp;name);
+            fDocumentRef.set_name(name);
+            UpdateTitle();
+            break;
+        }
+        case B_ATTR_CHANGED:
+            ReloadTags();
+            break;
+    }</pre>
+        </div>
+      </div>
+    </article>
+
+    <article class="win feature" id="filetypes">
+      <div class="tab">The file type database</div>
+      <div class="body">
+        <div class="prose">
+          <h3>One MIME registry for every app</h3>
+          <p>Files carry their type in the <code>BEOS:TYPE</code> attribute, so they don't depend on an extension. The system's MIME database records each type's description, icon, preferred app, and which attributes it has. Every app has a signature such as <code>application/x-vnd.You-App</code> that the system uses to find it.</p>
+          <p class="vs"><b>Elsewhere:</b> extensions plus per-desktop association files. Declaring a type's attributes is what gives a BeOS file type its own columns in Tracker, and that has no equivalent.</p>
+          <ul>
+            <li>Install your document type on first run with its attributes, so Tracker shows "Status" and "Due" columns for your files.</li>
+            <li>List the types your app opens in its resources so "Open with…" offers it.</li>
+          </ul>
+        </div>
+        <div class="code">
+          <p class="label">C++ · BMimeType</p>
+<pre>BMimeType type(<span class="h">"text/x-vnd.You-Task"</span>);
+if (!type.IsInstalled()) {
+    type.Install();
+    type.SetShortDescription(<span class="h">"Task"</span>);
+    type.SetPreferredApp(<span class="h">"application/x-vnd.You-Tasks"</span>);
+
+    BMessage info;  <span class="c">// columns Tracker will show</span>
+    info.AddString(<span class="h">"attr:name"</span>, <span class="h">"Task:Due"</span>);
+    info.AddString(<span class="h">"attr:public_name"</span>, <span class="h">"Due"</span>);
+    info.AddInt32(<span class="h">"attr:type"</span>, B_TIME_TYPE);
+    info.AddBool(<span class="h">"attr:viewable"</span>, true);
+    info.AddBool(<span class="h">"attr:editable"</span>, true);
+    type.SetAttrInfo(&amp;info);
+}
+
+<span class="c">// Tag a new file with the type</span>
+BNodeInfo(&amp;node).SetType(<span class="h">"text/x-vnd.You-Task"</span>);</pre>
+        </div>
+      </div>
+    </article>
+
+    <article class="win feature" id="loopers">
+      <div class="tab">A thread per window</div>
+      <div class="body">
+        <div class="prose">
+          <h3>Pervasive multithreading, by design</h3>
+          <p>Every <code>BWindow</code> is a <code>BLooper</code> with its own thread and message queue. A slow redraw in one window never freezes another, and the app itself runs on a separate thread. Objects talk by posting a <code>BMessage</code>, which is also the format for settings, clipboard data, drag and drop, and archived objects.</p>
+          <p class="vs"><b>Elsewhere:</b> most toolkits have one UI thread and leave concurrency to you. BeOS makes it the default, so apps feel responsive on any number of cores.</p>
+          <ul>
+            <li>Do slow work in your own <code>BLooper</code> and post the results back to the window. Don't block in <code>MessageReceived()</code>.</li>
+            <li>Lock a window (<code>LockLooper()</code>) before touching its views from another thread.</li>
+            <li>Save settings by flattening a <code>BMessage</code> to a file: there's no format to design.</li>
+          </ul>
+        </div>
+        <div class="code">
+          <p class="label">C++ · BLooper and BMessage</p>
+<pre><span class="c">// A worker with its own thread</span>
+class Scanner : public BLooper {
+public:
+    void MessageReceived(BMessage* msg) {
+        if (msg-&gt;what == kScan) {
+            BMessage done(kScanDone);
+            done.AddInt32(<span class="h">"count"</span>, ScanEverything());
+            msg-&gt;ReturnAddress().SendMessage(&amp;done);
+        }
+    }
+};
+
+Scanner* scanner = new Scanner;
+scanner-&gt;Run();
+BMessenger(scanner).SendMessage(kScan, window);
+
+<span class="c">// Settings: a BMessage, flattened</span>
+BFile file(settingsPath.Path(), B_WRITE_ONLY | B_CREATE_FILE);
+settings.AddRect(<span class="h">"frame"</span>, Frame());
+settings.Flatten(&amp;file);</pre>
+        </div>
+      </div>
+    </article>
+
+    <article class="win feature" id="scripting">
+      <div class="tab">Scripting for free</div>
+      <div class="body">
+        <div class="prose">
+          <h3>Every app is scriptable before you write a line</h3>
+          <p>Scripting is just messages with <em>specifiers</em>: "get Title of Window 0", "set Value of View 'volume'". Windows and views answer the standard properties (title, frame, hidden, value of a control) on their own. The <code>hey</code> tool sends these from a shell, so any app can be driven and tested from a script.</p>
+          <p class="vs"><b>Elsewhere:</b> AppleScript needs each app to ship a dictionary and an event handler. On BeOS the defaults already work, and you add only the properties that are specific to your app.</p>
+          <ul>
+            <li>Expose your own properties with a <code>property_info</code> table and <code>ResolveSpecifier()</code>.</li>
+            <li>Use <code>hey</code> in UI tests: it reaches controls without screenshots or pixel coordinates.</li>
+          </ul>
+        </div>
+        <div class="code">
+          <p class="label">Shell</p>
+<pre>hey StyledEdit get Title of Window 0
+hey Tasks set Value of View "done" of Window 0 to 1
+hey Tasks getsuites</pre>
+          <p class="label">C++ · your own property</p>
+<pre>static property_info kProps[] = {
+    { <span class="h">"Count"</span>, { B_GET_PROPERTY, 0 },
+      { B_DIRECT_SPECIFIER, 0 }, <span class="h">"Number of tasks."</span> },
+    { 0 }
+};
+
+BHandler* TaskWindow::ResolveSpecifier(BMessage* msg,
+        int32 index, BMessage* spec, int32 what,
+        const char* prop) {
+    BPropertyInfo info(kProps);
+    if (info.FindMatch(msg, index, spec, what, prop) &gt;= 0)
+        return this;
+    return BWindow::ResolveSpecifier(msg, index, spec, what, prop);
+}
+
+status_t TaskWindow::GetSupportedSuites(BMessage* data) {
+    data-&gt;AddString(<span class="h">"suites"</span>, <span class="h">"suite/vnd.You-Tasks"</span>);
+    BPropertyInfo info(kProps);
+    data-&gt;AddFlat(<span class="h">"messages"</span>, &amp;info);
+    return BWindow::GetSupportedSuites(data);
+}</pre>
+        </div>
+      </div>
+    </article>
+
+    <article class="win feature" id="replicants">
+      <div class="tab">Replicants</div>
+      <div class="body">
+        <div class="prose">
+          <h3>Drag a live piece of your app onto the Desktop</h3>
+          <p>A view that can archive itself into a <code>BMessage</code> can be dragged out by a small handle (a <code>BDragger</code>) and dropped onto the Desktop or any other shelf. The copy runs inside the host, loaded from your app's binary, and stays there across reboots. Deskbar tray icons use the same mechanism.</p>
+          <p class="vs"><b>Elsewhere:</b> desktop widgets are separate programs written against a separate widget API. A replicant is the same <code>BView</code> class your app already uses.</p>
+          <ul>
+            <li>Good fits: a clock, a CPU meter, a "now playing" panel, a quick-add field.</li>
+            <li>Users turn on "Show replicants" in Deskbar to see the handles.</li>
+          </ul>
+        </div>
+        <div class="code">
+          <p class="label">C++ · BArchivable and BDragger</p>
+<pre>class NowPlaying : public BView {
+public:
+    NowPlaying(BMessage* archive) : BView(archive) { }
+
+    static BArchivable* Instantiate(BMessage* archive) {
+        if (!validate_instantiation(archive, <span class="h">"NowPlaying"</span>))
+            return NULL;
+        return new NowPlaying(archive);
+    }
+
+    status_t Archive(BMessage* into, bool deep) const {
+        status_t err = BView::Archive(into, deep);
+        into-&gt;AddString(<span class="h">"add_on"</span>, kAppSignature);
+        return err;
+    }
+};
+
+<span class="c">// Give the view a drag handle</span>
+view-&gt;AddChild(new BDragger(
+    BRect(0, 0, 7, 7), view, B_FOLLOW_RIGHT | B_FOLLOW_BOTTOM));</pre>
+        </div>
+      </div>
+    </article>
+
+    <article class="win feature" id="translation">
+      <div class="tab">Translation Kit</div>
+      <div class="body">
+        <div class="prose">
+          <h3>Install a format once, every app reads it</h3>
+          <p>File formats are handled by translators, add-ons that convert to and from a few common forms (a bitmap, styled text, a sound). When the user installs a WebP or AVIF translator, every app that reads images through the kit opens WebP and AVIF too, including ones built years earlier.</p>
+          <p class="vs"><b>Elsewhere:</b> each app links its own image libraries, and support differs from app to app. macOS ImageIO is close, but it's closed to third-party formats.</p>
+          <ul>
+            <li>Load and save images with <code>BTranslationUtils</code> instead of bundling codecs.</li>
+            <li>Offer "Save as" for every format installed by asking the roster.</li>
+          </ul>
+        </div>
+        <div class="code">
+          <p class="label">C++ · BTranslationUtils</p>
+<pre><span class="c">// Any format a translator handles</span>
+BBitmap* picture = BTranslationUtils::GetBitmap(<span class="h">"photo.avif"</span>);
+
+<span class="c">// Save as PNG</span>
+BBitmapStream stream(picture);
+BFile out(<span class="h">"photo.png"</span>, B_WRITE_ONLY | B_CREATE_FILE);
+BTranslatorRoster::Default()-&gt;Translate(&amp;stream, NULL,
+    NULL, &amp;out, B_PNG_FORMAT);
+
+<span class="c">// Populate a "Save as" menu</span>
+BTranslationUtils::AddTranslationItems(formatMenu, B_TRANSLATOR_BITMAP);</pre>
+        </div>
+      </div>
+    </article>
+
+    <article class="win feature" id="media">
+      <div class="tab">Media Kit</div>
+      <div class="body">
+        <div class="prose">
+          <h3>Audio and video as a graph of nodes</h3>
+          <p>Sound cards, mixers, effects and players are all media nodes running in their own real-time threads, connected by the media server. Your app can add a node anywhere in the graph, for example an equaliser between the system mixer and the sound card, and every app's audio goes through it.</p>
+          <p class="vs"><b>Elsewhere:</b> JACK and PipeWire offer similar graphs on Linux, added decades later. On BeOS this has been the standard audio path since the start, so every app takes part.</p>
+          <ul>
+            <li>Play simple sound with <code>BSoundPlayer</code>. Use a <code>BBufferConsumer</code>/<code>BBufferProducer</code> node when you need to sit in the signal path.</li>
+            <li>Users can see and rewire the graph in Cortex.</li>
+          </ul>
+        </div>
+        <div class="code">
+          <p class="label">C++ · BSoundPlayer</p>
+<pre>static void Fill(void* cookie, void* buffer, size_t size,
+        const media_raw_audio_format&amp; fmt) {
+    float* out = (float*)buffer;
+    Synth* synth = (Synth*)cookie;
+    for (size_t i = 0; i &lt; size / sizeof(float); i++)
+        out[i] = synth-&gt;Next();
+}
+
+media_raw_audio_format fmt = {
+    44100.0f, 2, media_raw_audio_format::B_AUDIO_FLOAT,
+    B_MEDIA_LITTLE_ENDIAN, 1024 * sizeof(float)
+};
+BSoundPlayer player(&amp;fmt, <span class="h">"Synth"</span>, Fill, NULL, &amp;synth);
+player.Start();
+player.SetHasData(true);</pre>
+        </div>
+      </div>
+    </article>
+
+    <article class="win feature" id="packagefs">
+      <div class="tab">packagefs</div>
+      <div class="body">
+        <div class="prose">
+          <h3>Packages are mounted, never unpacked</h3>
+          <p>On Haiku and Renku OS a <code>.hpkg</code> is a compressed filesystem image. Dropping it into <code>packages/</code> makes its files appear in the read-only system tree; removing it makes them vanish. Nothing is extracted, install scripts can't scatter files, and the boot menu can start any earlier system state.</p>
+          <p class="vs"><b>Elsewhere:</b> NixOS and OSTree-based systems are the nearest relatives. Mainstream package managers still unpack files into a shared tree and track them afterwards.</p>
+          <ul>
+            <li>Write settings to <code>B_USER_SETTINGS_DIRECTORY</code>. The app's own folder is read-only once installed.</li>
+            <li>Ship a <code>.PackageInfo</code> with your app's provides and requires, then build with <code>package create</code>.</li>
+          </ul>
+        </div>
+        <div class="code">
+          <p class="label">.PackageInfo</p>
+<pre>name            tasks
+version         1.2.0-1
+architecture    x86_64
+summary         "A to-do list kept as queryable files"
+description     "Tasks are files with attributes."
+packager        "You &lt;you@example.com&gt;"
+vendor          "You"
+licenses        { "MIT" }
+copyrights      { "2026 You" }
+provides        { tasks = 1.2.0 }
+requires        { haiku }</pre>
+          <p class="label">Shell</p>
+<pre>package create -C build/pkg tasks-1.2.0-1-x86_64.hpkg
+pkgman install ./tasks-1.2.0-1-x86_64.hpkg</pre>
+        </div>
+      </div>
+    </article>
+
+  </section>
+
+  <section class="section-head" aria-labelledby="where">
+    <h2 id="where">Where each feature works</h2>
+    <p>The BeAPI now runs well beyond BFS. Code that uses the storage kit compiles everywhere, but what the filesystem underneath can do varies. Haiku and Renku OS are the reference. VitruvianOS is a BeOS-like OS based on Linux. Cosmoe (here its Hokku fork) runs BeAPI apps on any Linux desktop.</p>
+  </section>
+
+  <div class="win platforms">
+    <div class="tab">Platform support</div>
+    <div class="body">
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Feature</th>
+              <th scope="col">Haiku / Renku OS<small>BFS, .hpkg</small></th>
+              <th scope="col">VitruvianOS<small>Linux kernel, .deb</small></th>
+              <th scope="col">Linux via Hokku<small>any desktop, AppImage</small></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Attributes</th>
+              <td><span class="pill yes">yes</span><span class="note">Native, typed, indexable</span></td>
+              <td><span class="pill part">partly</span><span class="note"><code>user.beos.*</code> xattrs; dpkg drops them, so the package has to restore them</span></td>
+              <td><span class="pill part">partly</span><span class="note"><code>user.*</code> xattrs, types kept in a side attribute</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Queries</th>
+              <td><span class="pill yes">yes</span><span class="note">Indexed, live</span></td>
+              <td><span class="pill no">not yet</span></td>
+              <td><span class="pill part">partly</span><span class="note">Works by scanning, not from an index</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Node monitoring</th>
+              <td><span class="pill yes">yes</span></td>
+              <td><span class="pill yes">yes</span></td>
+              <td><span class="pill yes">yes</span><span class="note"><code>entry_ref::name</code> holds a full path</span></td>
+            </tr>
+            <tr>
+              <th scope="row">packagefs</th>
+              <td><span class="pill yes">yes</span></td>
+              <td><span class="pill no">no</span><span class="note">Installs to <code>/system/apps</code></span></td>
+              <td><span class="pill no">no</span><span class="note">Self-contained AppImage</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="foot">Keep platform differences in one place: a portable core with no Haiku headers, and a define such as <code>APP_COSMOE</code> for the rest. Check for a feature at run time (for example, whether <code>fs_create_index</code> succeeds) rather than assuming the volume is BFS.</p>
+    </div>
+  </div>
+
+  <footer>
+    <p>The API reference is the <a href="https://www.haiku-os.org/docs/api/">Haiku Book</a>. The <a href="https://www.haiku-os.org/legacy-docs/bebook/">Be Book</a> covers the original design.</p>
+    <p>Code samples are trimmed for reading; error handling is left out.</p>
+  </footer>
+
+</div>
+</body>
+</html>
